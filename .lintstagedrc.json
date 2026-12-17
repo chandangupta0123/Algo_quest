@@ -1,0 +1,4 @@
+{
+  "frontend/**/*.{ts,tsx}": "bash -c 'npm --prefix frontend run typecheck'",
+  "backend/**/*.py": "python3 -m py_compile"
+}

@@ -1,0 +1,15 @@
+{
+  "name": "AlgoQuest-LMS",
+  "private": true,
+  "scripts": {
+    "prepare": "husky",
+    "build": "npm --prefix frontend run build",
+    "dev": "npm --prefix frontend run dev",
+    "start": "npm --prefix frontend run start",
+    "typecheck": "npm --prefix frontend run typecheck"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.0"
+  }
+}

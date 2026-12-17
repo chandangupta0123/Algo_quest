@@ -1,0 +1,51 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block title %}Import Students from CSV — {{ title }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:cohorts_cohort_changelist' %}">Cohorts</a>
+  &rsaquo; {% trans 'Import Students from CSV' %}
+</div>
+{% endblock %}
+
+{% block content %}
+<h1>Import Students into {{ cohort.name }}</h1>
+
+<div class="module aligned">
+  <p>Upload a CSV file to bulk-enroll students into <strong>{{ cohort.name }}</strong>.</p>
+
+  <h3>Expected CSV format</h3>
+  <pre style="background:#f8f8f8;border:1px solid #ddd;padding:10px;display:inline-block;margin-bottom:1em;">email
+student@example.com
+another@example.com</pre>
+  <ul>
+    <li><code>email</code> — required. Must match an existing user account.</li>
+  </ul>
+  <p>Rows with unrecognised emails or already-enrolled students are skipped and counted in the summary.</p>
+</div>
+
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+
+  {% for obj in queryset %}
+  <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
+  {% endfor %}
+  <input type="hidden" name="action" value="import_students_from_csv">
+
+  <div class="module aligned">
+    <div class="form-row">
+      <label for="csv_file">CSV file:</label>
+      <input id="csv_file" type="file" name="csv_file" accept=".csv" required>
+    </div>
+  </div>
+
+  <div class="submit-row">
+    <input type="submit" name="apply" value="Import Students" class="default">
+    &nbsp;
+    <a href="{% url 'admin:cohorts_cohort_changelist' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

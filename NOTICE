@@ -1,0 +1,27 @@
+AlgoQuest
+Copyright 2026 AlgoUniversity YC S21
+
+This product includes software developed at AlgoUniversity YC S21
+(https://www.algouniversity.com/).
+
+Trademarks and brand assets
+---------------------------
+The Apache License 2.0 under which this software is released grants no
+rights to use the names, trademarks, service marks, logos or other brand
+identifiers of AlgoUniversity YC S21 (Section 6 of the License). In
+particular, the following are NOT licensed under the Apache License and
+remain the exclusive property of AlgoUniversity YC S21:
+
+  * the names "AlgoUniversity", "AlgoQuest", "AlgoElevate" and
+    "AlgoUniversity YC S21";
+  * all logos, wordmarks and brand artwork, including the files
+    frontend/public/AlgoU_yc_black.png, frontend/public/AlgoU_yc_white.png,
+    frontend/public/brand-logo-light.png, frontend/public/brand-logo-dark.png,
+    and the favicon / app-icon files (favicon.ico, favicon-*.png,
+    android-chrome-*.png, apple-touch-icon.png);
+  * any photographs of, or biographical information about, real people.
+
+You may not use these assets in a fork or derivative work in a way that
+suggests endorsement by, or affiliation with, AlgoUniversity YC S21. Replace
+them with your own branding before deploying a modified version. See
+TRADEMARKS.md for details.

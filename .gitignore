@@ -1,0 +1,136 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+# Python lib directories (not frontend/app/lib)
+/lib/
+/lib64/
+backend/lib/
+backend/lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+*.manifest
+*.spec
+
+# Django specific
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.env.local
+.env.*.local
+
+# Node / Remix
+node_modules/
+.npm
+.pnpm-store/
+*.tsbuildinfo
+
+# Remix build outputs
+build/
+.cache/
+public/build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Testing
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+testing/coverage/
+.tox/
+.nox/
+.pytest_cache/
+coverage.xml
+*.cover
+.hypothesis/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Docker
+docker-compose.yml
+docker-compose.override.yml
+Dockerfile
+**/Dockerfile
+**/.dockerignore
+
+# Secrets & credentials
+*.pem
+*.key
+secrets/
+credentials/
+
+# Production deployment
+certs/
+logs/
+.env.backend
+.env.frontend
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Misc
+*.bak
+*.tmp
+*.temp
+
+# E2E artifacts (may contain session tokens)
+testing/e2e/fixtures/auth-state.json
+testing/e2e/playwright-report/
+testing/e2e/test-results/
+*.zip
+
+# AI coding-agent tooling (local only)
+.agents/
+.claude/
+.cursor/
+.codex/
+skills-lock.json

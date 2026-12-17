@@ -1,0 +1,63 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
+import { Fragment, type ReactNode } from "react";
+
+function inline(text: string, keyPrefix: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(\*[^*\n]+\*)|(\[[^\]]+\]\((https?:\/\/[^)\s]+)\))/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let i = 0;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    const key = `${keyPrefix}-${i++}`;
+    const tok = m[0];
+    if (m[1]) out.push(<code key={key} className="px-1 py-0.5 rounded bg-surface-3 font-mono text-[0.85em] break-all">{tok.slice(1, -1)}</code>);
+    else if (m[2]) out.push(<strong key={key}>{tok.slice(2, -2)}</strong>);
+    else if (m[3]) out.push(<em key={key}>{tok.slice(1, -1)}</em>);
+    else if (m[4]) {
+      const label = tok.slice(1, tok.indexOf("]"));
+      out.push(<a key={key} href={m[5]} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline underline-offset-2">{label}</a>);
+    }
+    last = m.index + tok.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+export function Markdown({ text, className = "" }: { text: string; className?: string }) {
+  const blocks: ReactNode[] = [];
+  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  let i = 0;
+  let k = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.startsWith("```")) {
+      const code: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].startsWith("```")) code.push(lines[i++]);
+      i++;
+      blocks.push(
+        <pre key={k++} className="p-3 rounded-lg bg-surface-3 border border-border overflow-x-auto text-xs font-mono"><code>{code.join("\n")}</code></pre>,
+      );
+    } else if (/^\s*[-*]\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*]\s+/, ""));
+      blocks.push(<ul key={k++} className="list-disc pl-5 space-y-1">{items.map((it, j) => <li key={j}>{inline(it, `l${k}-${j}`)}</li>)}</ul>);
+    } else if (/^#{1,3}\s+/.test(line)) {
+      blocks.push(<h4 key={k++} className="font-semibold text-foreground">{inline(line.replace(/^#{1,3}\s+/, ""), `h${k}`)}</h4>);
+      i++;
+    } else if (line.trim() === "") {
+      i++;
+    } else {
+      const para: string[] = [];
+      while (i < lines.length && lines[i].trim() !== "" && !lines[i].startsWith("```") && !/^\s*[-*]\s+/.test(lines[i]) && !/^#{1,3}\s+/.test(lines[i])) para.push(lines[i++]);
+      blocks.push(
+        <p key={k++}>
+          {para.map((p, j) => <Fragment key={j}>{j > 0 && <br />}{inline(p, `p${k}-${j}`)}</Fragment>)}
+        </p>,
+      );
+    }
+  }
+  return <div className={`space-y-3 text-sm leading-relaxed text-muted ${className}`}>{blocks}</div>;
+}

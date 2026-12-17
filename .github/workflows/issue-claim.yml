@@ -1,0 +1,133 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
+#
+# Contributors comment `/claim` on an issue to get it assigned for 4 days.
+# `/unclaim` releases it. Expiry is handled by stale-claims.yml.
+name: Issue claim
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+# Serialize all claims so two simultaneous /claim comments cannot both win,
+# whether they target the same issue or the same user claims two issues at once.
+concurrency:
+  group: issue-claim
+  cancel-in-progress: false
+
+jobs:
+  claim:
+    # Issues only (not PRs), humans only, cheap pre-filter before spinning a runner.
+    if: >-
+      !github.event.issue.pull_request &&
+      github.event.comment.user.type != 'Bot' &&
+      (startsWith(github.event.comment.body, '/claim') ||
+       startsWith(github.event.comment.body, '/unclaim'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          CLAIM_DAYS: '4'
+          MAX_CLAIMS: '1'
+          CLAIM_LABEL: claimed
+        with:
+          script: |
+            const days = Number(process.env.CLAIM_DAYS);
+            const label = process.env.CLAIM_LABEL;
+            const maxClaims = Number(process.env.MAX_CLAIMS);
+            const { owner, repo } = context.repo;
+            const issue = context.payload.issue;
+            const user = context.payload.comment.user.login;
+            const cmd = context.payload.comment.body.trim().split(/\s+/)[0].toLowerCase();
+            const reply = (body) =>
+              github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body });
+            const react = (content) =>
+              github.rest.reactions.createForIssueComment({
+                owner, repo, comment_id: context.payload.comment.id, content,
+              });
+
+            if (cmd !== '/claim' && cmd !== '/unclaim') return;
+
+            // Re-read the issue: the payload may be stale if another run finished first.
+            const { data: current } = await github.rest.issues.get({
+              owner, repo, issue_number: issue.number,
+            });
+            const assignees = current.assignees.map((a) => a.login);
+
+            if (cmd === '/unclaim') {
+              if (!assignees.includes(user)) {
+                await reply(`@${user} this issue is not assigned to you.`);
+                return;
+              }
+              await github.rest.issues.removeAssignees({
+                owner, repo, issue_number: issue.number, assignees: [user],
+              });
+              await github.rest.issues.removeLabel({
+                owner, repo, issue_number: issue.number, name: label,
+              }).catch(() => {});
+              await reply(`@${user} released this issue. It is open for anyone to \`/claim\`.`);
+              return;
+            }
+
+            if (current.state !== 'open') {
+              await reply(`@${user} this issue is closed and cannot be claimed.`);
+              return;
+            }
+            if (assignees.length > 0) {
+              await react('-1');
+              await reply(
+                assignees.includes(user)
+                  ? `@${user} you have already claimed this issue.`
+                  : `@${user} this issue is already assigned to ${assignees.map((a) => '@' + a).join(', ')}. ` +
+                    `If they raise no PR within ${days} days it is released automatically.`
+              );
+              return;
+            }
+
+            // Limit: a user may hold at most MAX_CLAIMS open claimed issues at once.
+            const mine = (await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', assignee: user, labels: label, per_page: 100,
+            })).filter((i) => !i.pull_request && i.number !== issue.number);
+            if (mine.length >= maxClaims) {
+              await react('-1');
+              await reply(
+                `@${user} you already have ${mine.map((i) => '#' + i.number).join(', ')} claimed. ` +
+                `Each contributor can hold ${maxClaims} issue${maxClaims > 1 ? 's' : ''} at a time: ` +
+                `finish it, or comment \`/unclaim\` there first.`
+              );
+              return;
+            }
+
+            const { data: updated } = await github.rest.issues.addAssignees({
+              owner, repo, issue_number: issue.number, assignees: [user],
+            });
+            // GitHub silently ignores users it cannot assign; verify.
+            if (!updated.assignees.some((a) => a.login === user)) {
+              await reply(`@${user} GitHub would not let me assign you. Please ping a maintainer.`);
+              return;
+            }
+
+            await github.rest.issues.addLabels({
+              owner, repo, issue_number: issue.number, labels: [label],
+            }).catch(async (e) => {
+              if (e.status !== 422 && e.status !== 404) throw e;
+              await github.rest.issues.createLabel({
+                owner, repo, name: label, color: 'fbca04',
+                description: `Claimed by a contributor (auto-released after ${days} days without a PR)`,
+              });
+              await github.rest.issues.addLabels({
+                owner, repo, issue_number: issue.number, labels: [label],
+              });
+            });
+
+            await react('+1');
+            const due = new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
+            await reply(
+              `@${user} this issue is yours. Open a PR that references it (e.g. \`Fixes #${issue.number}\`) ` +
+              `by **${due}** (${days} days), otherwise it is released automatically. ` +
+              `Comment \`/unclaim\` if you can't finish it.`
+            );

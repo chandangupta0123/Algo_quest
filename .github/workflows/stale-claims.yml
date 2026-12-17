@@ -1,0 +1,81 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
+#
+# Releases claimed issues whose assignee has not opened a PR within 4 days.
+# Only touches issues carrying the `claimed` label, so issues that maintainers
+# assign by hand are never auto-released.
+name: Release stale claims
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: stale-claims
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          CLAIM_DAYS: '4'
+          CLAIM_LABEL: claimed
+        with:
+          script: |
+            const days = Number(process.env.CLAIM_DAYS);
+            const label = process.env.CLAIM_LABEL;
+            const { owner, repo } = context.repo;
+            const cutoff = Date.now() - days * 864e5;
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', labels: label, per_page: 100,
+            });
+
+            for (const issue of issues) {
+              if (issue.pull_request) continue;
+              const assignees = issue.assignees.map((a) => a.login);
+              const number = issue.number;
+
+              // Label but nobody assigned (manually unassigned): just tidy the label.
+              if (assignees.length === 0) {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name: label }).catch(() => {});
+                continue;
+              }
+
+              const timeline = await github.paginate(github.rest.issues.listEventsForTimeline, {
+                owner, repo, issue_number: number, per_page: 100,
+              });
+
+              // Claim start = most recent "assigned" event for a current assignee.
+              const assignedAt = Math.max(0, ...timeline
+                .filter((e) => e.event === 'assigned' && assignees.includes(e.assignee?.login))
+                .map((e) => Date.parse(e.created_at)));
+              if (!assignedAt || assignedAt > cutoff) continue;
+
+              // Has an assignee opened a PR that references this issue and is still open/merged?
+              const hasPr = timeline.some((e) => {
+                if (e.event !== 'cross-referenced') return false;
+                const src = e.source?.issue;
+                if (!src?.pull_request || !assignees.includes(src.user?.login)) return false;
+                return src.state === 'open' || !!src.pull_request.merged_at;
+              });
+              if (hasPr) continue;
+
+              core.info(`Releasing #${number} from ${assignees.join(', ')}`);
+              await github.rest.issues.removeAssignees({ owner, repo, issue_number: number, assignees });
+              await github.rest.issues.removeLabel({ owner, repo, issue_number: number, name: label }).catch(() => {});
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: number,
+                body: `${assignees.map((a) => '@' + a).join(' ')} no PR was opened within ${days} days, ` +
+                      `so this issue has been unassigned and is open for anyone to \`/claim\`. ` +
+                      `You are welcome to claim it again.`,
+              });
+            }

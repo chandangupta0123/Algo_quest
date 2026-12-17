@@ -1,0 +1,14 @@
+# Reviewed gitleaks findings (false positives / expired test tokens).
+# Format: <commit>:<file>:<rule>:<line>   (see https://github.com/gitleaks/gitleaks#gitleaksignore)
+# NOTE: these fingerprints include commit hashes; if git history is rewritten, regenerate them.
+
+# localStorage key NAME ("STORAGE_KEY"), not a secret
+8c5c10a980b431603f0c9814737049369b688b62:testing/coverage/frontend/app/hooks/useRecentLessons.ts.html:generic-api-key:264
+8c5c10a980b431603f0c9814737049369b688b62:testing/coverage/frontend/lcov-report/app/hooks/useRecentLessons.ts.html:generic-api-key:264
+6b66dad2350288053c551bcdf9bbe5dec24662df:frontend/app/hooks/useRecentLessons.ts:generic-api-key:14
+
+# 20-minute access token for a local e2e test user; expired 2026-06-30; file is now gitignored
+fe3281b82edad9e1f25d2c6d358005cf80c2acbf:testing/e2e/fixtures/auth-state.json:jwt:20
+
+# Python code (device_id=token_row.device_id), not a secret
+ddf9bec248373134a07ebd4e88b6216654b74a38:backend/devices/views.py:generic-api-key:175
